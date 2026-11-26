@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment — {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="cq-surface p-4 p-md-5">
+          <h1 class="h3 fw-bold mb-2">Book an Appointment</h1>
+          <p class="text-muted small mb-4">
+            Choose a specialist and date to view live open consultation slots. Past or already-reserved times are automatically excluded.
+          </p>
+
+          {% if current_user.is_authenticated and current_user.role == 'patient' %}
+          <form method="post" action="{{ url_for('patient.book') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" id="cq-selected-slot-id" name="slot_id" value="" required />
+          {% else %}
+          <form method="get" action="{{ url_for('public.book_page') }}">
+          {% endif %}
+            <div class="row g-3 mb-4">
+              <div class="col-md-7">
+                <label for="cq-doctor-select" class="form-label small fw-semibold">Select Specialist</label>
+                <select id="cq-doctor-select" name="doctor_id" class="form-select" required>
+                  {% for doc in doctors %}
+                  <option value="{{ doc.id }}" {% if selected_doctor and doc.id == selected_doctor.id %}selected{% endif %}>
+                    {{ doc.full_name }} — {{ doc.specialization }} (${{ '%.0f'|format(doc.consultation_fee or 0) }})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label for="cq-date-input" class="form-label small fw-semibold">Appointment Date</label>
+                <input id="cq-date-input" name="date" type="date" class="form-control cq-mono" min="{{ min_date }}" value="{{ selected_date }}" required />
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <label class="form-label small fw-semibold mb-0">Available Time Slots</label>
+                <span class="small text-muted">Click a slot to select</span>
+              </div>
+              <div id="cq-slot-grid" class="row g-2">
+                {% if slots %}
+                  {% for slot in slots %}
+                  <div class="col-6 col-md-4 col-lg-3">
+                    <button type="button" class="cq-slot-btn" data-slot-id="{{ slot.id }}">
+                      {{ slot.start_time.strftime('%I:%M %p').lstrip('0') }} - {{ slot.end_time.strftime('%I:%M %p').lstrip('0') }}
+                    </button>
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="col-12 text-muted small py-3">
+                    No available time slots for this doctor on {{ selected_date }}. Please pick another date or specialist.
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if current_user.is_authenticated and current_user.role == 'patient' %}
+              <div class="mb-4">
+                <label for="book_reason" class="form-label small fw-semibold">Reason for Visit (Optional)</label>
+                <textarea id="book_reason" name="reason" rows="2" class="form-control" maxlength="500" placeholder="Briefly describe the purpose of your visit (e.g., annual checkup, follow-up consultation)"></textarea>
+              </div>
+              <button id="cq-book-submit" type="submit" class="cq-btn-primary" disabled>Confirm Appointment</button>
+            {% elif current_user.is_authenticated %}
+              <div class="alert alert-info mb-0">
+                You are signed in as <strong>{{ current_user.role|title }}</strong>. Patient accounts are required to book appointments online.
+              </div>
+            {% else %}
+              <div class="p-3 rounded bg-light border d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                <div class="small">
+                  <strong>Ready to reserve a slot?</strong> Sign in or create a free patient account to confirm your booking.
+                </div>
+                <a href="{{ url_for('auth.login_page', next=url_for('public.book_page')) }}" class="cq-btn-primary">Sign In / Register</a>
+              </div>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="cq-surface p-4">
+          <h2 class="h6 fw-bold mb-3">Booking Guidelines</h2>
+          <ul class="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
+            <li>Each reservation generates a unique <span class="cq-mono">CQ-YYYYMMDD</span> reference number.</li>
+            <li>Arrive 10 minutes early and present your reference number or phone number at reception.</li>
+            <li>Online cancellations are permitted up to 2 hours before the scheduled consultation.</li>
+            <li>Slot availability updates live to prevent double booking.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

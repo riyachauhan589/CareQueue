@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Contact Us — {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <h1 class="h2 fw-bold mb-3">Contact Clinic Reception</h1>
+        <p class="text-muted mb-4">
+          Questions about scheduling, cancellations within 2 hours, or clinic directions? Send a message directly to our front desk team.
+        </p>
+        <div class="cq-surface p-4">
+          <div class="mb-3">
+            <div class="small text-muted">Clinic Address</div>
+            <div class="fw-semibold">{{ clinic_address }}</div>
+          </div>
+          <div class="mb-3">
+            <div class="small text-muted">Reception Phone</div>
+            <div class="fw-semibold cq-mono">{{ clinic_phone }}</div>
+          </div>
+          <div class="mb-3">
+            <div class="small text-muted">Email Desk</div>
+            <div class="fw-semibold">{{ clinic_email }}</div>
+          </div>
+          <div>
+            <div class="small text-muted">Hours of Operation</div>
+            <div class="fw-semibold tabular-nums">Monday – Saturday, 09:00 AM – 05:00 PM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="cq-surface p-4 p-md-5">
+          <h2 class="h4 fw-bold mb-3">Send an Inquiry</h2>
+          <form method="post" action="{{ url_for('public.contact') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="contact_name" class="form-label small fw-semibold">Full Name</label>
+                <input id="contact_name" name="full_name" type="text" class="form-control" required minlength="2" maxlength="120" />
+              </div>
+              <div class="col-md-6">
+                <label for="contact_email" class="form-label small fw-semibold">Email Address</label>
+                <input id="contact_email" name="email" type="email" class="form-control" required maxlength="180" />
+              </div>
+              <div class="col-md-6">
+                <label for="contact_phone" class="form-label small fw-semibold">Phone Number (Optional)</label>
+                <input id="contact_phone" name="phone" type="tel" class="form-control" maxlength="30" />
+              </div>
+              <div class="col-md-6">
+                <label for="contact_subject" class="form-label small fw-semibold">Subject</label>
+                <input id="contact_subject" name="subject" type="text" class="form-control" required minlength="3" maxlength="160" />
+              </div>
+              <div class="col-12">
+                <label for="contact_message" class="form-label small fw-semibold">Message</label>
+                <textarea id="contact_message" name="message" rows="4" class="form-control" required minlength="10" maxlength="2000"></textarea>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="cq-btn-primary">Submit Inquiry</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

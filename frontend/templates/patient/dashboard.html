@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Patient Portal — {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Patient Portal</h1>
+        <p class="small text-muted mb-0">Signed in as {{ current_user.full_name }} · {{ current_user.email }}</p>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="cq-btn-secondary">Sign Out</button>
+      </form>
+    </div>
+
+    {% if latest_active %}
+    <div class="cq-surface p-4 mb-4">
+      <div class="row align-items-center g-3">
+        <div class="col-md-8">
+          <div class="small text-muted mb-1">
+            Next Scheduled Visit · <span class="cq-mono fw-semibold text-dark">{{ latest_active.reference_number }}</span>
+          </div>
+          <h2 class="h5 fw-bold mb-1">{{ latest_active.doctor.full_name }} ({{ latest_active.doctor.specialization }})</h2>
+          <div class="small text-muted tabular-nums">
+            {{ latest_active.appointment_date.strftime('%A, %b %d, %Y') }} ·
+            <span class="cq-mono">{{ latest_active.start_time.strftime('%I:%M %p').lstrip('0') }} – {{ latest_active.end_time.strftime('%I:%M %p').lstrip('0') }}</span>
+            {% if latest_active.doctor.room_number %} · {{ latest_active.doctor.room_number }}{% endif %}
+          </div>
+        </div>
+        <div class="col-md-4 text-md-end">
+          <div class="small text-muted mb-1">Current Queue Status</div>
+          <span class="cq-status cq-status-{{ latest_active.status|lower|replace(' ', '-') }}">
+            {{ latest_active.status }}{% if latest_active.queue_number %} · Queue #{{ latest_active.queue_number }}{% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <!-- Book Appointment -->
+        <div class="cq-surface p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3">Book New Appointment</h2>
+          <form method="post" action="{{ url_for('patient.book') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" id="cq-selected-slot-id" name="slot_id" value="" required />
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-7">
+                <label for="cq-doctor-select" class="form-label small fw-semibold">Doctor &amp; Specialization</label>
+                <select id="cq-doctor-select" name="doctor_id" class="form-select" required>
+                  {% for doc in doctors %}
+                  <option value="{{ doc.id }}" {% if selected_doctor_id == doc.id %}selected{% endif %}>
+                    {{ doc.full_name }} — {{ doc.specialization }} (${{ '%.0f'|format(doc.consultation_fee or 0) }})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label for="cq-date-input" class="form-label small fw-semibold">Date</label>
+                <input id="cq-date-input" type="date" class="form-control cq-mono" min="{{ min_date }}" value="{{ selected_date }}" required />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Available Time Slots</label>
+              <div id="cq-slot-grid" class="row g-2">
+                {% if slots %}
+                  {% for slot in slots %}
+                  <div class="col-6 col-md-4 col-lg-3">
+                    <button type="button" class="cq-slot-btn" data-slot-id="{{ slot.id }}">
+                      {{ slot.start_time.strftime('%I:%M %p').lstrip('0') }} - {{ slot.end_time.strftime('%I:%M %p').lstrip('0') }}
+                    </button>
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="col-12 small text-muted py-2">No available slots on {{ selected_date }}. Choose another date.</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="patient_reason" class="form-label small fw-semibold">Visit Note (Optional)</label>
+              <input id="patient_reason" name="reason" type="text" class="form-control" maxlength="500" placeholder="Routine checkup or follow-up" />
+            </div>
+
+            <button id="cq-book-submit" type="submit" class="cq-btn-primary" disabled>Book Appointment</button>
+          </form>
+        </div>
+
+        <!-- Upcoming Appointments -->
+        <div class="cq-surface p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3">Upcoming Appointments</h2>
+          {% if upcoming %}
+          <div class="table-responsive">
+            <table class="table cq-table mb-0">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Doctor</th>
+                  <th>Date &amp; Time</th>
+                  <th>Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for appt in upcoming %}
+                <tr>
+                  <td class="cq-mono fw-semibold">{{ appt.reference_number }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ appt.doctor.full_name }}</div>
+                    <div class="small text-muted">{{ appt.doctor.specialization }}</div>
+                  </td>
+                  <td class="tabular-nums">
+                    <div>{{ appt.appointment_date.strftime('%b %d, %Y') }}</div>
+                    <div class="small text-muted cq-mono">{{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</div>
+                  </td>
+                  <td>
+                    <span class="cq-status cq-status-{{ appt.status|lower|replace(' ', '-') }}">
+                      {{ appt.status }}{% if appt.queue_number %} · #{{ appt.queue_number }}{% endif %}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    {% if appt.status == 'Booked' %}
+                    <form method="post" action="{{ url_for('patient.cancel', appointment_id=appt.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                    </form>
+                    {% else %}
+                    <span class="small text-muted">In Progress</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="small text-muted mb-0">You have no upcoming appointments. Select a specialist and slot above to schedule a visit.</p>
+          {% endif %}
+        </div>
+
+        <!-- Appointment History -->
+        <div class="cq-surface p-4">
+          <h2 class="h5 fw-bold mb-3">Appointment History</h2>
+          {% if history %}
+          <div class="table-responsive">
+            <table class="table cq-table mb-0">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Doctor</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for appt in history %}
+                <tr>
+                  <td class="cq-mono">{{ appt.reference_number }}</td>
+                  <td>{{ appt.doctor.full_name }} <span class="text-muted small">· {{ appt.doctor.specialization }}</span></td>
+                  <td class="tabular-nums">{{ appt.appointment_date.strftime('%b %d, %Y') }} · {{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</td>
+                  <td><span class="cq-status cq-status-{{ appt.status|lower|replace(' ', '-') }}">{{ appt.status }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="small text-muted mb-0">Past completed, cancelled, or missed appointments will appear here.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Profile Settings -->
+      <div class="col-lg-4">
+        <div class="cq-surface p-4">
+          <h2 class="h5 fw-bold mb-3">Profile Details</h2>
+          <form method="post" action="{{ url_for('patient.update_profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="mb-3">
+              <label for="prof_email" class="form-label small fw-semibold">Email Address</label>
+              <input id="prof_email" type="email" class="form-control bg-light" value="{{ current_user.email }}" disabled />
+            </div>
+            <div class="mb-3">
+              <label for="prof_name" class="form-label small fw-semibold">Full Name</label>
+              <input id="prof_name" name="full_name" type="text" class="form-control" value="{{ current_user.full_name }}" required minlength="2" maxlength="120" />
+            </div>
+            <div class="mb-3">
+              <label for="prof_phone" class="form-label small fw-semibold">Phone Number</label>
+              <input id="prof_phone" name="phone" type="tel" class="form-control" value="{{ current_user.phone }}" required />
+            </div>
+            <hr class="my-3" />
+            <div class="small fw-semibold mb-2">Change Password (Optional)</div>
+            <div class="mb-2">
+              <input name="current_password" type="password" class="form-control form-control-sm" placeholder="Current password" />
+            </div>
+            <div class="mb-3">
+              <input name="new_password" type="password" class="form-control form-control-sm" placeholder="New password (min 8 chars)" />
+            </div>
+            <button type="submit" class="cq-btn-secondary w-100">Save Profile</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

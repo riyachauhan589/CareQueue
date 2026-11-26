@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Receptionist Desk — {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Receptionist Desk</h1>
+        <p class="small text-muted mb-0">Manage check-ins, live waiting queue, and daily clinic schedule · {{ today.strftime('%A, %b %d, %Y') }}</p>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="cq-btn-secondary">Sign Out</button>
+      </form>
+    </div>
+
+    <!-- Summary Strip -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Today's Total</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ todays_appointments|length }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Active Queue</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ waiting_queue|length }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Awaiting Check-In</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ todays_appointments|selectattr('status', 'equalto', 'Booked')|list|length }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Completed (Recent)</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ completed_appointments|length }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Waiting Queue -->
+    <div class="cq-surface p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Live Waiting Queue (Today)</h2>
+      {% if waiting_queue %}
+      <div class="table-responsive">
+        <table class="table cq-table mb-0">
+          <thead>
+            <tr>
+              <th>Queue #</th>
+              <th>Reference</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Slot Time</th>
+              <th>Status</th>
+              <th class="text-end">Advance Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in waiting_queue %}
+            <tr>
+              <td class="cq-mono fw-bold">#{{ appt.queue_number or '-' }}</td>
+              <td class="cq-mono">{{ appt.reference_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ appt.patient.full_name }}</div>
+                <div class="small text-muted cq-mono">{{ appt.patient.phone }}</div>
+              </td>
+              <td>{{ appt.doctor.full_name }}</td>
+              <td class="cq-mono">{{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</td>
+              <td><span class="cq-status cq-status-{{ appt.status|lower|replace(' ', '-') }}">{{ appt.status }}</span></td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('receptionist.update_status', appointment_id=appt.id) }}" class="d-inline-flex gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  {% if appt.status == 'Checked In' %}
+                    <button type="submit" name="status" value="Waiting" class="btn btn-sm btn-outline-secondary">Move to Waiting</button>
+                    <button type="submit" name="status" value="In Consultation" class="btn btn-sm btn-primary">Start Consultation</button>
+                  {% elif appt.status == 'Waiting' %}
+                    <button type="submit" name="status" value="In Consultation" class="btn btn-sm btn-primary">Start Consultation</button>
+                  {% elif appt.status == 'In Consultation' %}
+                    <button type="submit" name="status" value="Completed" class="btn btn-sm btn-success">Mark Completed</button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No patients are currently checked in or waiting today.</p>
+      {% endif %}
+    </div>
+
+    <!-- Search & Filter All Scheduled Appointments -->
+    <div class="cq-surface p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Search &amp; Manage Appointments</h2>
+      <form method="get" action="{{ url_for('receptionist.dashboard') }}" class="row g-2 mb-4">
+        <div class="col-md-4">
+          <input name="q" type="text" class="form-control" placeholder="Search name, phone, or CQ reference" value="{{ filters.q }}" />
+        </div>
+        <div class="col-md-3">
+          <select name="doctor_id" class="form-select">
+            <option value="">All Doctors</option>
+            {% for doc in doctors %}
+            <option value="{{ doc.id }}" {% if filters.doctor_id == doc.id %}selected{% endif %}>{{ doc.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <input name="date" type="date" class="form-control cq-mono" value="{{ filters.date }}" />
+        </div>
+        <div class="col-md-2">
+          <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            {% for st in statuses %}
+            <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-1 d-grid">
+          <button type="submit" class="cq-btn-primary px-2">Filter</button>
+        </div>
+      </form>
+
+      {% if filtered_appointments %}
+      <div class="table-responsive">
+        <table class="table cq-table mb-0">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Date &amp; Time</th>
+              <th>Status</th>
+              <th class="text-end">Reception Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in filtered_appointments %}
+            <tr>
+              <td class="cq-mono fw-semibold">{{ appt.reference_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ appt.patient.full_name }}</div>
+                <div class="small text-muted cq-mono">{{ appt.patient.phone }}</div>
+              </td>
+              <td>
+                <div>{{ appt.doctor.full_name }}</div>
+                <div class="small text-muted">{{ appt.doctor.specialization }}</div>
+              </td>
+              <td class="tabular-nums">
+                <div>{{ appt.appointment_date.strftime('%Y-%m-%d') }}</div>
+                <div class="small text-muted cq-mono">{{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</div>
+              </td>
+              <td><span class="cq-status cq-status-{{ appt.status|lower|replace(' ', '-') }}">{{ appt.status }}</span></td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('receptionist.update_status', appointment_id=appt.id) }}" class="d-inline-flex flex-wrap justify-content-end gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  {% if appt.status == 'Booked' %}
+                    <button type="submit" name="status" value="Checked In" class="btn btn-sm btn-primary">Check In</button>
+                    <button type="submit" name="status" value="No Show" class="btn btn-sm btn-outline-secondary">No Show</button>
+                    <button type="submit" name="status" value="Cancelled" class="btn btn-sm btn-outline-danger">Cancel</button>
+                  {% elif appt.status == 'Checked In' %}
+                    <button type="submit" name="status" value="Waiting" class="btn btn-sm btn-outline-secondary">Waiting</button>
+                    <button type="submit" name="status" value="In Consultation" class="btn btn-sm btn-primary">In Consultation</button>
+                  {% elif appt.status == 'Waiting' %}
+                    <button type="submit" name="status" value="In Consultation" class="btn btn-sm btn-primary">In Consultation</button>
+                    <button type="submit" name="status" value="No Show" class="btn btn-sm btn-outline-secondary">No Show</button>
+                  {% elif appt.status == 'In Consultation' %}
+                    <button type="submit" name="status" value="Completed" class="btn btn-sm btn-success">Complete</button>
+                  {% else %}
+                    <span class="small text-muted">Closed</span>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No appointments match the selected search or filter criteria.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

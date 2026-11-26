@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Clinic Administration Console</h1>
+        <p class="small text-muted mb-0">Manage physicians, schedules, slots, staff accounts, patients, and operational reports.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('receptionist.dashboard') }}" class="cq-btn-secondary">Reception View</a>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="cq-btn-secondary">Sign Out</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Top KPI Totals -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Active Doctors</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ reports.totals.doctors }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Registered Patients</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ reports.totals.patients }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Receptionists</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ reports.totals.receptionists }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="cq-surface p-3">
+          <div class="small text-muted">Total Appointments</div>
+          <div class="fs-4 fw-bold tabular-nums">{{ reports.totals.appointments }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily, Weekly, Monthly Reports -->
+    <div class="cq-surface p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Appointment Reports (Daily · Weekly · Monthly)</h2>
+      <div class="table-responsive">
+        <table class="table cq-table mb-0">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Total</th>
+              <th>Active</th>
+              <th>Completed</th>
+              <th>Cancelled</th>
+              <th>No Show</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="fw-semibold">Today</td>
+              <td class="cq-mono">{{ reports.daily.total }}</td>
+              <td class="cq-mono">{{ reports.daily.active }}</td>
+              <td class="cq-mono">{{ reports.daily.completed }}</td>
+              <td class="cq-mono">{{ reports.daily.cancelled }}</td>
+              <td class="cq-mono">{{ reports.daily.no_show }}</td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">This Week</td>
+              <td class="cq-mono">{{ reports.weekly.total }}</td>
+              <td class="cq-mono">{{ reports.weekly.active }}</td>
+              <td class="cq-mono">{{ reports.weekly.completed }}</td>
+              <td class="cq-mono">{{ reports.weekly.cancelled }}</td>
+              <td class="cq-mono">{{ reports.weekly.no_show }}</td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">This Month</td>
+              <td class="cq-mono">{{ reports.monthly.total }}</td>
+              <td class="cq-mono">{{ reports.monthly.active }}</td>
+              <td class="cq-mono">{{ reports.monthly.completed }}</td>
+              <td class="cq-mono">{{ reports.monthly.cancelled }}</td>
+              <td class="cq-mono">{{ reports.monthly.no_show }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <!-- Add Doctor -->
+      <div class="col-lg-6">
+        <div class="cq-surface p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Add Doctor</h2>
+          <form method="post" action="{{ url_for('admin.add_doctor') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Full Name</label>
+                <input name="full_name" type="text" class="form-control" required placeholder="Dr. Maya Patel" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Specialization</label>
+                <input name="specialization" type="text" class="form-control" required placeholder="Dermatology" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Qualification</label>
+                <input name="qualification" type="text" class="form-control" placeholder="MD, FAAD" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Room</label>
+                <input name="room_number" type="text" class="form-control" placeholder="Suite 204" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fee ($)</label>
+                <input name="consultation_fee" type="number" step="0.01" min="0" value="95" class="form-control cq-mono" />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Bio</label>
+                <textarea name="bio" rows="2" class="form-control"></textarea>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="cq-btn-primary">Add Doctor</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Create Staff Account -->
+      <div class="col-lg-6">
+        <div class="cq-surface p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Create Receptionist or Admin Account</h2>
+          <form method="post" action="{{ url_for('admin.create_staff') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Full Name</label>
+                <input name="full_name" type="text" class="form-control" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Role</label>
+                <select name="role" class="form-select">
+                  <option value="receptionist">Receptionist</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Email</label>
+                <input name="email" type="email" class="form-control" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Phone</label>
+                <input name="phone" type="tel" class="form-control" required />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Temporary Password</label>
+                <input name="password" type="password" class="form-control" required minlength="8" placeholder="Min 8 chars, letters & numbers" />
+              </div>
+              <div class="col-12">
+                <button type="submit" class="cq-btn-primary">Create Staff Account</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doctors & Schedules Management -->
+    <div class="cq-surface p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Doctors &amp; Weekly Availability</h2>
+      <form method="post" action="{{ url_for('admin.add_schedule') }}" class="row g-2 align-items-end mb-4 pb-3 border-bottom">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Doctor</label>
+          <select name="doctor_id" class="form-select" required>
+            {% for doc in doctors %}
+            <option value="{{ doc.id }}">{{ doc.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Weekday</label>
+          <select name="day_of_week" class="form-select" required>
+            {% for dname in day_names %}
+            <option value="{{ loop.index0 }}">{{ dname }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Start</label>
+          <input name="start_time" type="time" value="09:00" class="form-control cq-mono" required />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">End</label>
+          <input name="end_time" type="time" value="13:00" class="form-control cq-mono" required />
+        </div>
+        <div class="col-md-1">
+          <label class="form-label small fw-semibold">Min</label>
+          <input name="slot_duration_minutes" type="number" min="10" max="120" value="20" class="form-control cq-mono" required />
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="cq-btn-primary">Add Schedule</button>
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table cq-table mb-0">
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Specialization</th>
+              <th>Room · Fee</th>
+              <th>Weekly Schedule Windows</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in doctors %}
+            <tr>
+              <td class="fw-semibold">{{ doc.full_name }}</td>
+              <td>{{ doc.specialization }}</td>
+              <td class="cq-mono small">{{ doc.room_number or '-' }} · ${{ '%.0f'|format(doc.consultation_fee or 0) }}</td>
+              <td class="small">
+                {% for s in doc.schedules %}
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="cq-mono">{{ s.day_name[:3] }} {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }} ({{ s.slot_duration_minutes }}m)</span>
+                    <form method="post" action="{{ url_for('admin.delete_schedule', schedule_id=s.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-link btn-sm p-0 text-danger text-decoration-none">Remove</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="text-muted">No schedules</span>
+                {% endfor %}
+              </td>
+              <td>
+                <span class="cq-status {% if doc.is_active %}cq-status-completed{% else %}cq-status-cancelled{% endif %}">
+                  {{ 'Active' if doc.is_active else 'Inactive' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('admin.generate_slots') }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="doctor_id" value="{{ doc.id }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Generate Slots</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.toggle_doctor', doctor_id=doc.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-dark">{{ 'Deactivate' if doc.is_active else 'Activate' }}</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Staff & Patient Accounts / Role Management -->
+    <div class="cq-surface p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Staff &amp; Patient Role Management</h2>
+      <div class="table-responsive">
+        <table class="table cq-table mb-0">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Account State</th>
+              <th class="text-end">Save Permissions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in staff_users + patients %}
+            <tr>
+              <td class="fw-semibold">{{ u.full_name }}</td>
+              <td>{{ u.email }}</td>
+              <td class="cq-mono small">{{ u.phone }}</td>
+              <td>
+                <form id="user-form-{{ u.id }}" method="post" action="{{ url_for('admin.update_user_role', user_id=u.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <select name="role" class="form-select form-select-sm d-inline-block w-auto">
+                    {% for r in valid_roles %}
+                    <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r|title }}</option>
+                    {% endfor %}
+                  </select>
+              </td>
+              <td>
+                  <select name="is_active" class="form-select form-select-sm d-inline-block w-auto">
+                    <option value="1" {% if u.is_active_account %}selected{% endif %}>Active</option>
+                    <option value="0" {% if not u.is_active_account %}selected{% endif %}>Inactive</option>
+                  </select>
+              </td>
+              <td class="text-end">
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Slot Block/Unblock & Recent History -->
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="cq-surface p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Upcoming Appointment Slots</h2>
+          {% if upcoming_slots %}
+          <div class="table-responsive" style="max-height: 360px;">
+            <table class="table cq-table mb-0">
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th>Date &amp; Time</th>
+                  <th>State</th>
+                  <th class="text-end">Control</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for sl in upcoming_slots %}
+                <tr>
+                  <td class="small">{{ sl.doctor.full_name }}</td>
+                  <td class="cq-mono small">{{ sl.slot_date.isoformat() }} {{ sl.start_time.strftime('%H:%M') }}</td>
+                  <td class="small">
+                    {% if sl.is_blocked %}Blocked{% elif sl.is_available %}Open{% else %}Booked{% endif %}
+                  </td>
+                  <td class="text-end">
+                    {% if sl.is_available or sl.is_blocked %}
+                    <form method="post" action="{{ url_for('admin.toggle_slot_block', slot_id=sl.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-outline-secondary">
+                        {{ 'Unblock' if sl.is_blocked else 'Block' }}
+                      </button>
+                    </form>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="small text-muted mb-0">No upcoming slots generated yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="cq-surface p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">Appointment Status Audit History</h2>
+          {% if history_logs %}
+          <div class="table-responsive" style="max-height: 360px;">
+            <table class="table cq-table mb-0">
+              <thead>
+                <tr>
+                  <th>Ref #</th>
+                  <th>Transition</th>
+                  <th>Actor</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for log in history_logs %}
+                <tr>
+                  <td class="cq-mono small">{{ log.appointment.reference_number if log.appointment else '-' }}</td>
+                  <td class="small">{{ log.previous_status or 'New' }} → <strong>{{ log.new_status }}</strong></td>
+                  <td class="small">{{ log.changed_by.full_name if log.changed_by else 'System' }}</td>
+                  <td class="cq-mono small">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="small text-muted mb-0">Status changes will appear here once appointments are booked.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

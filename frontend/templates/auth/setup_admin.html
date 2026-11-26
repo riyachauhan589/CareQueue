@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Initial Admin Setup — {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-7 col-lg-5">
+        <div class="cq-surface p-4 p-md-5">
+          <h1 class="h4 fw-bold mb-2">Initial Administrator Setup</h1>
+          <p class="small text-muted mb-4">
+            Create the primary clinic Administrator account. This setup page locks permanently as soon as the first Administrator is registered.
+          </p>
+
+          <form method="post" action="{{ url_for('auth.setup_admin') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {% if requires_token %}
+            <div class="mb-3">
+              <label for="setup_token" class="form-label small fw-semibold">Administrator Setup Token</label>
+              <input id="setup_token" name="setup_token" type="password" class="form-control" required />
+              <div class="form-text">Matches <code>ADMIN_SETUP_TOKEN</code> in your server environment.</div>
+            </div>
+            {% endif %}
+            <div class="mb-3">
+              <label for="admin_name" class="form-label small fw-semibold">Administrator Full Name</label>
+              <input id="admin_name" name="full_name" type="text" class="form-control" required minlength="2" maxlength="120" />
+            </div>
+            <div class="mb-3">
+              <label for="admin_email" class="form-label small fw-semibold">Administrator Email</label>
+              <input id="admin_email" name="email" type="email" class="form-control" required maxlength="180" />
+            </div>
+            <div class="mb-3">
+              <label for="admin_phone" class="form-label small fw-semibold">Contact Phone</label>
+              <input id="admin_phone" name="phone" type="tel" class="form-control" required />
+            </div>
+            <div class="mb-3">
+              <label for="admin_password" class="form-label small fw-semibold">Password</label>
+              <input id="admin_password" name="password" type="password" class="form-control" required minlength="8" />
+            </div>
+            <div class="mb-4">
+              <label for="admin_confirm" class="form-label small fw-semibold">Confirm Password</label>
+              <input id="admin_confirm" name="confirm_password" type="password" class="form-control" required minlength="8" />
+            </div>
+            <button type="submit" class="cq-btn-primary w-100">Create Administrator Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
