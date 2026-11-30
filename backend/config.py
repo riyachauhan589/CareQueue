@@ -13,9 +13,19 @@ def _default_sqlite_uri() -> str:
     return f"sqlite:///{os.path.join(instance_dir, 'carequeue.db')}"
 
 
+def _database_uri() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return _default_sqlite_uri()
+    # Render/Heroku style URLs use "postgres://", which SQLAlchemy 2 rejects.
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
 class BaseConfig:
     SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or _default_sqlite_uri()
+    SQLALCHEMY_DATABASE_URI = _database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
@@ -39,6 +49,10 @@ class BaseConfig:
     CLINIC_PHONE = os.environ.get("CLINIC_PHONE", "+1 (555) 234-8910")
     CLINIC_EMAIL = os.environ.get("CLINIC_EMAIL", "care@carequeue.local")
     CLINIC_ADDRESS = os.environ.get("CLINIC_ADDRESS", "420 Oakridge Medical Plaza, Suite 200")
+
+    # Homepage testimonials: no patient-review feature exists yet, so the section shows clearly
+    # labelled demonstration cards. Set to "false" to hide the section entirely.
+    SHOW_DEMO_TESTIMONIALS = os.environ.get("SHOW_DEMO_TESTIMONIALS", "true").lower() == "true"
 
     # Cancellation policy: minimum hours before appointment start time
     CANCELLATION_MIN_HOURS = int(os.environ.get("CANCELLATION_MIN_HOURS", "2"))

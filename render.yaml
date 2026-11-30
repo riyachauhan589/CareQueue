@@ -1,0 +1,22 @@
+# Render Blueprint. Create a new "Blueprint" service from this repo, or copy these settings by hand.
+services:
+  - type: web
+    name: carequeue
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 2 --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_SETUP_TOKEN
+        generateValue: true
+      - key: CAREQUEUE_AUTO_SEED_DOCTORS
+        value: "false"
+      # IMPORTANT: set DATABASE_URL to a Render PostgreSQL "Internal Database URL" so data
+      # survives redeploys. Without it the app falls back to a SQLite file that Render wipes.
+      - key: DATABASE_URL
+        sync: false

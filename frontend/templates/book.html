@@ -2,12 +2,18 @@
 {% block title %}Book Appointment — {{ clinic_name }}{% endblock %}
 
 {% block content %}
-<section class="py-5">
+<section class="cq-page-hero pb-3">
+  <div class="container">
+    <span class="cq-eyebrow cq-rise" style="--d:0">Book online</span>
+    <h1 class="cq-hero-title cq-rise mb-2" style="--d:1; font-size: clamp(2rem, 4vw, 3rem);">Book an Appointment</h1>
+  </div>
+</section>
+<section class="pb-5 pt-3">
   <div class="container">
     <div class="row g-4">
       <div class="col-lg-8">
-        <div class="cq-surface p-4 p-md-5">
-          <h1 class="h3 fw-bold mb-2">Book an Appointment</h1>
+        <div class="cq-surface p-4 p-md-5" data-reveal>
+          <h2 class="h4 fw-bold mb-2">Choose your doctor, date and time</h2>
           <p class="text-muted small mb-4">
             Choose a specialist and date to view live open consultation slots. Past or already-reserved times are automatically excluded.
           </p>
@@ -63,7 +69,7 @@
                 <label for="book_reason" class="form-label small fw-semibold">Reason for Visit (Optional)</label>
                 <textarea id="book_reason" name="reason" rows="2" class="form-control" maxlength="500" placeholder="Briefly describe the purpose of your visit (e.g., annual checkup, follow-up consultation)"></textarea>
               </div>
-              <button id="cq-book-submit" type="submit" class="cq-btn-primary" disabled>Confirm Appointment</button>
+              <button id="cq-book-submit" type="submit" class="cq-btn-primary" disabled>Confirm Booking</button>
             {% elif current_user.is_authenticated %}
               <div class="alert alert-info mb-0">
                 You are signed in as <strong>{{ current_user.role|title }}</strong>. Patient accounts are required to book appointments online.
@@ -84,7 +90,8 @@
         <div class="cq-surface p-4">
           <h2 class="h6 fw-bold mb-3">Booking Guidelines</h2>
           <ul class="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
-            <li>Each reservation generates a unique <span class="cq-mono">CQ-YYYYMMDD</span> reference number.</li>
+            <li>Each reservation generates a unique <span class="cq-mono">CQ-YYYYMMDD-XXXXX</span> booking reference ID, shown immediately after your booking is saved.</li>
+            <li>Lost your ID? <a href="{{ url_for('public.track') }}">Track your booking</a>.</li>
             <li>Arrive 10 minutes early and present your reference number or phone number at reception.</li>
             <li>Online cancellations are permitted up to 2 hours before the scheduled consultation.</li>
             <li>Slot availability updates live to prevent double booking.</li>

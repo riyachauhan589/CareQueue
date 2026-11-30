@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Patient Portal — {{ clinic_name }}{% endblock %}
 
+{% from "_icons.html" import icon %}
 {% block content %}
 <section class="py-4">
   <div class="container">
@@ -20,7 +21,8 @@
       <div class="row align-items-center g-3">
         <div class="col-md-8">
           <div class="small text-muted mb-1">
-            Next Scheduled Visit · <span class="cq-mono fw-semibold text-dark">{{ latest_active.reference_number }}</span>
+            Next Scheduled Visit · <a class="cq-ref-pill text-decoration-none" href="{{ url_for('patient.appointment_detail', reference=latest_active.reference_number) }}">{{ latest_active.reference_number }}</a>
+            <button type="button" class="cq-copy-btn ms-1" data-copy="{{ latest_active.reference_number }}" aria-label="Copy booking ID">{{ icon('copy') }}</button>
           </div>
           <h2 class="h5 fw-bold mb-1">{{ latest_active.doctor.full_name }} ({{ latest_active.doctor.specialization }})</h2>
           <div class="small text-muted tabular-nums">
@@ -92,7 +94,7 @@
         </div>
 
         <!-- Upcoming Appointments -->
-        <div class="cq-surface p-4 mb-4">
+        <div class="cq-surface p-4 mb-4" id="upcoming">
           <h2 class="h5 fw-bold mb-3">Upcoming Appointments</h2>
           {% if upcoming %}
           <div class="table-responsive">
@@ -109,7 +111,8 @@
               <tbody>
                 {% for appt in upcoming %}
                 <tr>
-                  <td class="cq-mono fw-semibold">{{ appt.reference_number }}</td>
+                  <td class="text-nowrap"><a class="cq-ref-pill text-decoration-none" href="{{ url_for('patient.appointment_detail', reference=appt.reference_number) }}">{{ appt.reference_number }}</a>
+                    <button type="button" class="cq-copy-btn ms-1" data-copy="{{ appt.reference_number }}" aria-label="Copy booking ID">{{ icon('copy') }}</button></td>
                   <td>
                     <div class="fw-semibold">{{ appt.doctor.full_name }}</div>
                     <div class="small text-muted">{{ appt.doctor.specialization }}</div>
@@ -160,7 +163,7 @@
               <tbody>
                 {% for appt in history %}
                 <tr>
-                  <td class="cq-mono">{{ appt.reference_number }}</td>
+                  <td><a class="cq-ref-pill text-decoration-none" href="{{ url_for('patient.appointment_detail', reference=appt.reference_number) }}">{{ appt.reference_number }}</a></td>
                   <td>{{ appt.doctor.full_name }} <span class="text-muted small">· {{ appt.doctor.specialization }}</span></td>
                   <td class="tabular-nums">{{ appt.appointment_date.strftime('%b %d, %Y') }} · {{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</td>
                   <td><span class="cq-status cq-status-{{ appt.status|lower|replace(' ', '-') }}">{{ appt.status }}</span></td>

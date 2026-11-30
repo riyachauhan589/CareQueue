@@ -6,7 +6,7 @@ from app.extensions import csrf, db, login_manager
 from app.models import Doctor, DoctorSchedule, User
 from app.security import is_valid_email, is_valid_phone, validate_password_strength
 from app.services import generate_slots_for_doctor
-from datetime import date, time
+from datetime import date, datetime, time
 
 _BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 _FRONTEND_DIR = os.path.abspath(os.path.join(_BACKEND_DIR, "..", "frontend"))
@@ -71,6 +71,7 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
             "clinic_email": app.config.get("CLINIC_EMAIL", "care@carequeue.local"),
             "clinic_address": app.config.get("CLINIC_ADDRESS", "420 Oakridge Medical Plaza, Suite 200"),
             "has_admin_account": has_admin,
+            "now_year": datetime.now().year,
         }
 
     @app.after_request

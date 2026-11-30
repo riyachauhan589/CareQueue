@@ -1,43 +1,106 @@
 {% extends "base.html" %}
-{% block title %}About — {{ clinic_name }}{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}About Us — CareQueue{% endblock %}
 
 {% block content %}
-<section class="py-5">
+<section class="cq-page-hero">
+  <span class="cq-blob a"></span>
+  <div class="container position-relative">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="cq-eyebrow cq-rise" style="--d:0">About Us</span>
+        <h1 class="cq-hero-title cq-rise" style="--d:1">About CareQueue</h1>
+        <p class="cq-lead cq-rise" style="--d:2">CareQueue is a modern clinic appointment and queue management platform designed to make healthcare access simpler and more convenient.</p>
+        <p class="text-muted cq-rise" style="--d:3; max-width:60ch">Our platform connects patients with healthcare professionals through an easy-to-use appointment booking system. Patients can explore available doctors, schedule appointments, receive unique booking reference IDs, and track their appointment status.</p>
+        <p class="text-muted cq-rise" style="--d:3; max-width:60ch">Our goal is to simplify clinic operations, reduce appointment management difficulties, and provide a smoother experience for both patients and healthcare staff.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4 cq-rise" style="--d:4">
+          <a href="{{ url_for('public.book_page') }}" class="cq-btn-primary">Book an Appointment</a>
+          <a href="{{ url_for('public.services') }}" class="cq-btn-secondary">Our Services</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="cq-img-frame cq-rise" style="--d:2; aspect-ratio: 4/4.4;">
+          <img src="{{ url_for('static', filename='images/clinic_consultation_care.jpg') }}" alt="Doctor consulting with a patient" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cq-section">
   <div class="container">
-    <div class="row g-4 align-items-center">
-      <div class="col-lg-6">
-        <h1 class="h2 fw-bold mb-3">Designed for calm, punctual outpatient care.</h1>
-        <p class="text-muted mb-3">
-          {{ clinic_name }} brings multi-specialty outpatient consultations together under one roof with transparent digital scheduling and coordinated front-desk queue management.
-        </p>
-        <p class="text-muted mb-4">
-          By connecting patients, reception coordinators, and clinic administrators in a single real-time system, we eliminate double bookings, reduce lobby congestion, and ensure every visitor knows exactly where they stand in the queue.
-        </p>
-        <div class="d-flex gap-4 pt-3 border-top">
-          <div>
-            <div class="fs-4 fw-bold tabular-nums">{{ doctors_count }}</div>
-            <div class="small text-muted">Active Physicians</div>
-          </div>
-          <div>
-            <div class="fs-4 fw-bold tabular-nums">6 Days</div>
-            <div class="small text-muted">Weekly Clinic Coverage</div>
-          </div>
-          <div>
-            <div class="fs-4 fw-bold">2-Hour</div>
-            <div class="small text-muted">Advance Online Cancellation</div>
-          </div>
+    <div class="row g-4">
+      {% set blocks = [
+        ('users', 'Who We Are', 'CareQueue is a clinic appointment and queue management platform. We bring patients, reception staff and doctors’ schedules together in one organised system.'),
+        ('target', 'Our Mission', 'To make healthcare access simpler and more convenient by giving patients a clear way to book appointments and giving clinics tools to manage them.'),
+        ('eye', 'Our Vision', 'A clinic experience where booking is easy, every appointment can be tracked with a reference ID, and waiting is better organised for everyone involved.')
+      ] %}
+      {% for ic, title, text in blocks %}
+      <div class="col-md-4" data-reveal style="--i: {{ loop.index0 }}">
+        <div class="cq-card">
+          <div class="cq-icon-badge">{{ icon(ic, 'cq-icon-lg') }}</div>
+          <h3>{{ title }}</h3>
+          <p>{{ text }}</p>
         </div>
       </div>
-      <div class="col-lg-6">
-        <div class="cq-surface overflow-hidden">
-          <img
-            src="{{ url_for('static', filename='images/clinic_consultation_care.jpg') }}"
-            alt="Consultation room inside {{ clinic_name }}"
-            class="w-100 object-fit-cover"
-            style="max-height: 400px;"
-          />
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="cq-section cq-section-alt">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-6" data-reveal="left">
+        <span class="cq-eyebrow">Why CareQueue?</span>
+        <h2 class="cq-section-title">Designed around a simpler visit</h2>
+        <div class="d-grid gap-4 mt-4">
+          <div class="cq-pillar"><span class="cq-icon-badge">{{ icon('calendar') }}</span><div><h3>Book online</h3><p>See open slots for each doctor and reserve one without phoning the front desk.</p></div></div>
+          <div class="cq-pillar"><span class="cq-icon-badge">{{ icon('shield') }}</span><div><h3>One reference ID per booking</h3><p>Every appointment gets a unique reference you can keep, copy, download and use to track it.</p></div></div>
+          <div class="cq-pillar"><span class="cq-icon-badge">{{ icon('activity') }}</span><div><h3>Organised queue</h3><p>Reception check-in and status updates keep the clinic’s day easier to follow.</p></div></div>
         </div>
       </div>
+      <div class="col-lg-6" data-reveal="right">
+        <div class="cq-img-frame" style="aspect-ratio: 16/10;">
+          <img src="{{ url_for('static', filename='images/hero_clinic_reception.jpg') }}" alt="Clinic reception area" loading="lazy" />
+        </div>
+        <div class="row g-3 mt-1 text-center">
+          <div class="col-6"><div class="cq-surface p-3"><div class="cq-stat-num" data-count="{{ stats.doctors }}">{{ stats.doctors }}</div><div class="small text-muted fw-semibold">Available Doctors</div></div></div>
+          <div class="col-6"><div class="cq-surface p-3"><div class="cq-stat-num" data-count="{{ stats.specializations }}">{{ stats.specializations }}</div><div class="small text-muted fw-semibold">Specializations</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cq-section">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 680px;" data-reveal>
+      <span class="cq-eyebrow">Our approach to patient care</span>
+      <h2 class="cq-section-title">Patient-focused from booking to check-in</h2>
+    </div>
+    <div class="row g-4">
+      {% set approach = [
+        ('chat', 'Clear information', 'Doctors, specializations, fees and availability are shown before you commit to a booking.'),
+        ('check', 'Confirmation you can trust', 'A booking is only confirmed after it has been saved. You never see a confirmation for an appointment that failed.'),
+        ('shield', 'Privacy by default', 'Looking up a booking publicly requires the reference ID plus the email or phone used, and shows only limited details.'),
+        ('heart', 'Support from the front desk', 'Reception staff can find your booking by reference ID and guide you through check-in.')
+      ] %}
+      {% for ic, title, text in approach %}
+      <div class="col-md-6 col-lg-3" data-reveal style="--i: {{ loop.index0 }}">
+        <div class="cq-card"><div class="cq-icon-badge">{{ icon(ic, 'cq-icon-lg') }}</div><h3>{{ title }}</h3><p>{{ text }}</p></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="cq-section pt-0">
+  <div class="container">
+    <div class="cq-cta" data-reveal="zoom">
+      <h2 class="cq-display">Ready to book your visit?</h2>
+      <p>Choose a doctor and a time that suits you. Your booking reference ID appears the moment your appointment is saved.</p>
+      <a href="{{ url_for('public.book_page') }}" class="cq-btn-primary cq-btn-light cq-btn-lg">Book Your Appointment {{ icon('arrow', 'cq-icon-arrow') }}</a>
     </div>
   </div>
 </section>

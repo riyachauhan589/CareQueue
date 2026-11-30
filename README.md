@@ -1,87 +1,53 @@
-# CareQueue — Smart Clinic Management System
+# CareQueue Enhanced V2: Clinic Appointment & Queue Management
 
-CareQueue is a full-stack clinic appointment and waiting queue management application organized into separate **`frontend/`** and **`backend/`** folders, built with **Python 3**, **Flask**, **Flask-SQLAlchemy**, **Flask-Login**, **Flask-WTF (CSRF protection)**, **SQLite** (PostgreSQL/MySQL migration ready), and **Bootstrap 5**.
+Flask + SQLAlchemy + Flask-Login + Bootstrap 5 grid, with a new healthcare design system, scroll animations and a
+reliable booking reference ID flow. Your existing architecture, database models, roles and routes are preserved.
 
-## Project Structure
+## What changed in V2
 
-```text
-CareQueue/
-├── frontend/
-│   ├── templates/
-│   │   ├── base.html
-│   │   ├── index.html, about.html, services.html, contact.html, book.html
-│   │   ├── auth/              # Combined Login/Register tabs & one-time /setup-admin
-│   │   ├── patient/           # Patient Portal
-│   │   ├── receptionist/      # Receptionist Desk
-│   │   ├── admin/             # Admin Console
-│   │   └── errors/            # 403, 404, 500
-│   └── static/
-│       ├── css/carequeue.css
-│       ├── js/carequeue.js
-│       └── images/
-└── backend/
-    ├── app/
-    │   ├── __init__.py        # Flask factory wired to ../frontend/templates & ../frontend/static
-    │   ├── extensions.py
-    │   ├── models.py
-    │   ├── security.py
-    │   ├── services.py
-    │   └── routes/
-    │       ├── public.py, auth.py, patient.py, receptionist.py, admin.py, api.py
-    ├── migrations/README_MIGRATIONS.md
-    ├── tests/
-    │   ├── conftest.py
-    │   ├── test_carequeue.py
-    │   └── test_edge_cases.py
-    ├── config.py
-    ├── init_db.py
-    ├── run.py
-    ├── requirements.txt
-    └── .env.example
+**Booking reference ID (the main fix)**
+- Root cause: the ID was generated and saved correctly, but after booking the patient was redirected to the dashboard and only saw it in a short-lived flash message.
+- Now a successful booking redirects to a dedicated **Booking Confirmed** page (`/patient/appointments/<ref>?confirmed=1`) showing the ID plus patient, doctor, specialization, date, time, fee and status, all read from the saved row. Buttons: Copy Booking ID, View My Appointment, Download Appointment Confirmation, Back to Home.
+- ID format is `CQ-YYYYMMDD-XXXXX` (5 characters from an unambiguous alphabet), generated **server-side only**, stored in the existing `UNIQUE` column. A collision is retried automatically; a failed save rolls back, frees the slot and shows an error, never a confirmation.
+- Double booking is still prevented by the atomic slot update plus the unique `active_slot_id` constraint.
+- Booking ID appears on the confirmation page, patient dashboard (with copy button and link to details), patient appointment details, receptionist dashboard and search, a new **Appointment Management** panel in the admin console (with search and status update), and `/api` responses (`booking_reference`).
+- New **Track Booking** page (`/track`) and `POST /api/appointments/track`. Anonymous visitors must supply the reference **and** the booking email or phone, get a generic error for any mismatch, see only a masked name and non-sensitive details, and are throttled after 8 failed attempts per 5 minutes (per process). Signed-in owners and staff need only the reference.
+- Other patients get 404 for references that are not theirs.
+
+**Redesign**: new homepage (hero, real stats, why-choose, about, how it works, dynamic doctors, services, testimonials, CTA, footer), detailed About and Services pages, Privacy and Terms templates, sticky nav with mobile menu and scroll-spy, loader, scroll reveals, counters, carousel, hover effects, `prefers-reduced-motion` support. Animations are pure CSS + IntersectionObserver (no extra libraries).
+
+**Honesty notes**
+- Stats are live from the database: doctors, specializations, open slots in the next 7 days. Nothing is invented.
+- The Testimonials section has no real feedback feature to draw on, so it shows **clearly labelled demo placeholders**. Hide with `SHOW_DEMO_TESTIMONIALS=false`.
+- Dermatology, General and Preventive services show "Not currently listed" until an admin adds a matching doctor. Doctor images are the ones already in your project.
+- Privacy/Terms pages are generic templates: have them reviewed before going live.
+- Slots are now topped up daily for 14 days so a long-running deployment doesn't run out of availability.
+
+## Run locally
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env                                   # Windows: copy .env.example .env  (edit SECRET_KEY)
+python init_db.py --with-doctors
+python run.py                                          # http://127.0.0.1:5000  -> visit /setup-admin once
+pytest -v                                              # 23 tests
 ```
 
-## Local Setup (Windows / VS Code)
+## Deploy on Render
 
-1. **Extract `CareQueue_Full_Application.zip`** and open the `CareQueue` folder in VS Code.
-2. **Navigate to the `backend` folder** in the VS Code terminal (`Ctrl + ~`):
-   ```powershell
-   cd backend
-   ```
-3. **Create and activate a virtual environment**:
-   ```powershell
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-   ```
-   *(On macOS/Linux: `python3 -m venv .venv && source .venv/bin/activate`)*
-4. **Install dependencies**:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-5. **Configure environment variables**:
-   ```powershell
-   copy .env.example .env
-   ```
-   Update `SECRET_KEY` (and optionally `ADMIN_SETUP_TOKEN`) in `.env`.
-6. **Initialize the SQLite database & clinic doctors**:
-   ```powershell
-   python init_db.py --with-doctors
-   ```
-   *(Stored at `backend/instance/carequeue.db`. Zero fake patient or appointment records are seeded.)*
-7. **Start the application**:
-   ```powershell
-   python run.py
-   ```
-   Open **`http://127.0.0.1:5000`** in your browser and visit **`/setup-admin`** (or run `flask --app run init-admin`) to initialize the first Administrator account.
+1. Push this folder to GitHub (without `.env`).
+2. Create a **PostgreSQL** database on Render and copy its *Internal Database URL*. SQLite files are wiped on every Render deploy, so use Postgres for real data.
+3. New **Web Service** from the repo (or use the included `render.yaml` Blueprint):
+   - Root directory: `backend`; Build: `pip install -r requirements.txt`; Start: `gunicorn wsgi:app --workers 2 --bind 0.0.0.0:$PORT`
+   - Environment: `FLASK_ENV=production`, `SECRET_KEY` (random), `DATABASE_URL` (Postgres URL), `ADMIN_SETUP_TOKEN` (random), `CAREQUEUE_AUTO_SEED_DOCTORS=true` for the first deploy only if you want sample doctors, plus the `CLINIC_*` values.
+4. Open `/setup-admin`, enter the token and create the admin. Existing databases need no migration.
 
-## Running Automated Tests
+## Project layout
 
-From inside `CareQueue/backend/`:
+`backend/app/`: `services.py` (booking, ID generation, lookup), `routes/` (public, patient, api, admin, receptionist), `content.py` (service copy). `frontend/templates|static`: UI. `backend/tests/`: automated tests.
 
-```powershell
-pytest -v
-```
+## Roles
 
-## Troubleshooting
-
-- **Execution Policy on Windows PowerShell**: If `.venv\Scripts\Activate.ps1` is blocked, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
-- **Port 5000 in use**: Set `PORT=5050` in `backend/.env` and run `python run.py`.
+Patients book and see only their own appointments; receptionists and admins manage all appointments; only admins manage doctors, schedules and users. Unchanged from your original.

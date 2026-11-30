@@ -16,9 +16,14 @@ from app.services import (
     BookingError,
     book_appointment,
     generate_slots_for_doctor,
+    get_appointment_by_reference,
     get_available_slots,
     get_clinic_reports,
+    get_public_stats,
+    lookup_throttle,
+    public_tracking_view,
     transition_appointment_status,
+    verify_patient_contact,
 )
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -181,9 +186,39 @@ def api_create_appointment():
 
     try:
         appt = book_appointment(current_user, doctor_id=doctor_id, slot_id=slot_id, reason=reason)
-        return jsonify({"appointment": appt.to_dict(include_history=True)}), 201
+        payload = appt.to_dict(include_history=True)
+        return jsonify({"appointment": payload, "booking_reference": appt.reference_number}), 201
     except BookingError as exc:
         return jsonify({"error": exc.message}), exc.status_code
+
+
+@api_bp.route("/appointments/reference/<reference>", methods=["GET"])
+@login_required
+def api_get_appointment_by_reference(reference: str):
+    appt = get_appointment_by_reference(reference)
+    # Same 404 for "missing" and "someone else's" so references cannot be probed.
+    if not appt or (current_user.role == "patient" and appt.patient_id != current_user.id):
+        return jsonify({"error": "Appointment not found."}), 404
+    return jsonify({"appointment": appt.to_dict(include_history=True)}), 200
+
+
+@api_bp.route("/appointments/track", methods=["POST"])
+def api_track_appointment():
+    """Public lookup: reference + the booking's email or phone. Returns a minimal, non-sensitive view."""
+    data = _json_body()
+    key = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
+    if lookup_throttle.blocked(key):
+        return jsonify({"error": "Too many unsuccessful attempts. Please try again later."}), 429
+    appt = get_appointment_by_reference(data.get("reference"))
+    if not appt or not verify_patient_contact(appt, data.get("contact")):
+        lookup_throttle.record_failure(key)
+        return jsonify({"error": "No booking matches those details."}), 404
+    return jsonify({"appointment": public_tracking_view(appt)}), 200
+
+
+@api_bp.route("/public/stats", methods=["GET"])
+def api_public_stats():
+    return jsonify(get_public_stats()), 200
 
 
 @api_bp.route("/appointments/<int:appointment_id>", methods=["GET"])

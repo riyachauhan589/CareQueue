@@ -228,10 +228,20 @@ class Appointment(db.Model):
         order_by="AppointmentStatusHistory.created_at.asc()",
     )
 
+    @property
+    def display_time_range(self) -> str:
+        return f"{self.start_time.strftime('%I:%M %p').lstrip('0')} - {self.end_time.strftime('%I:%M %p').lstrip('0')}"
+
+    @property
+    def is_confirmed(self) -> bool:
+        """A saved, non-cancelled booking is 'Confirmed' from the patient's point of view."""
+        return self.status not in ("Cancelled", "No Show")
+
     def to_dict(self, include_history: bool = False) -> dict:
         data = {
             "id": self.id,
             "reference_number": self.reference_number,
+            "booking_reference": self.reference_number,
             "patient_id": self.patient_id,
             "patient_name": self.patient.full_name if self.patient else None,
             "patient_phone": self.patient.phone if self.patient else None,
@@ -240,6 +250,8 @@ class Appointment(db.Model):
             "doctor_name": self.doctor.full_name if self.doctor else None,
             "doctor_specialization": self.doctor.specialization if self.doctor else None,
             "doctor_room": self.doctor.room_number if self.doctor else None,
+            "doctor_qualification": self.doctor.qualification if self.doctor else None,
+            "consultation_fee": float(self.doctor.consultation_fee or 0) if self.doctor else None,
             "slot_id": self.slot_id,
             "appointment_date": self.appointment_date.isoformat(),
             "start_time": self.start_time.strftime("%H:%M"),

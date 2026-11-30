@@ -1,10 +1,17 @@
 from datetime import date, datetime
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from app.extensions import db
 from app.models import ACTIVE_APPOINTMENT_STATUSES, Appointment, Doctor
 from app.security import is_valid_phone, patient_required, validate_password_strength
-from app.services import BookingError, book_appointment, get_available_slots, transition_appointment_status
+from app.services import (
+    BookingError,
+    book_appointment,
+    ensure_rolling_slots,
+    get_appointment_by_reference,
+    get_available_slots,
+    transition_appointment_status,
+)
 
 patient_bp = Blueprint("patient", __name__, url_prefix="/patient")
 
@@ -13,6 +20,7 @@ patient_bp = Blueprint("patient", __name__, url_prefix="/patient")
 @patient_required
 def dashboard():
     today = date.today()
+    ensure_rolling_slots()
     all_appts = (
         Appointment.query.filter_by(patient_id=current_user.id)
         .order_by(Appointment.appointment_date.desc(), Appointment.start_time.desc())
@@ -64,14 +72,45 @@ def book():
 
     try:
         appt = book_appointment(current_user, doctor_id=doctor_id, slot_id=slot_id, reason=reason)
-        flash(
-            f"Appointment confirmed. Reference number: {appt.reference_number}",
-            "success",
-        )
     except BookingError as exc:
         flash(exc.message, "danger")
+        return redirect(request.referrer if _is_local_referrer() else url_for("patient.dashboard"))
 
-    return redirect(url_for("patient.dashboard"))
+    # Only reached after the appointment and its reference were committed to the database.
+    return redirect(url_for("patient.appointment_detail", reference=appt.reference_number, confirmed=1))
+
+
+def _is_local_referrer() -> bool:
+    ref = request.referrer or ""
+    return ref.startswith(request.host_url)
+
+
+def _own_appointment_or_404(reference: str) -> Appointment:
+    appt = get_appointment_by_reference(reference)
+    # 404 (not 403) so reference IDs of other patients cannot be probed.
+    if not appt or appt.patient_id != current_user.id:
+        abort(404)
+    return appt
+
+
+@patient_bp.route("/appointments/<reference>")
+@patient_required
+def appointment_detail(reference: str):
+    appt = _own_appointment_or_404(reference)
+    just_booked = bool(request.args.get("confirmed")) and appt.status == "Booked"
+    return render_template("patient/appointment.html", appt=appt, just_booked=just_booked)
+
+
+@patient_bp.route("/appointments/<reference>/download")
+@patient_required
+def appointment_download(reference: str):
+    appt = _own_appointment_or_404(reference)
+    html = render_template("patient/confirmation_download.html", appt=appt)
+    return Response(
+        html,
+        mimetype="text/html",
+        headers={"Content-Disposition": f'attachment; filename="CareQueue-{appt.reference_number}.html"'},
+    )
 
 
 @patient_bp.route("/appointments/<int:appointment_id>/cancel", methods=["POST"])

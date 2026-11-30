@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy import or_
 from app.extensions import db
 from app.models import (
     APPOINTMENT_STATUSES,
@@ -29,8 +30,19 @@ def dashboard():
         .all()
     )
     patients = User.query.filter_by(role="patient").order_by(User.created_at.desc()).all()
+    appt_q = (request.args.get("q") or "").strip()
+    appt_query = Appointment.query.join(User, Appointment.patient_id == User.id)
+    if appt_q:
+        like_pat = f"%{appt_q}%"
+        appt_query = appt_query.filter(
+            or_(
+                Appointment.reference_number.ilike(like_pat),
+                User.full_name.ilike(like_pat),
+                User.phone.ilike(like_pat),
+            )
+        )
     appointments = (
-        Appointment.query.order_by(Appointment.appointment_date.desc(), Appointment.start_time.desc())
+        appt_query.order_by(Appointment.appointment_date.desc(), Appointment.start_time.desc())
         .limit(100)
         .all()
     )
@@ -53,6 +65,7 @@ def dashboard():
         staff_users=staff_users,
         patients=patients,
         appointments=appointments,
+        appt_q=appt_q,
         history_logs=history_logs,
         upcoming_slots=upcoming_slots,
         statuses=APPOINTMENT_STATUSES,

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appointment Confirmation {{ appt.reference_number }}</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0c2530;background:#f6f9f9;margin:0;padding:2rem}
+  .card{max-width:640px;margin:0 auto;background:#fff;border:1px solid #dde7e8;border-radius:16px;overflow:hidden}
+  .head{background:#0b6b69;color:#fff;padding:1.5rem 2rem}.head h1{margin:0;font-size:1.4rem}.head p{margin:.25rem 0 0;opacity:.85}
+  .ref{margin:1.5rem 2rem 0;border:2px dashed #7cc6a2;border-radius:12px;text-align:center;padding:1rem}
+  .ref small{display:block;letter-spacing:.1em;text-transform:uppercase;font-size:.7rem;color:#4a6068}
+  .ref b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.8rem;color:#063a3b;letter-spacing:.04em}
+  table{width:calc(100% - 4rem);margin:1.25rem 2rem;border-collapse:collapse}
+  td{padding:.6rem 0;border-bottom:1px solid #eef3f3;vertical-align:top}td:first-child{color:#4a6068;width:42%}td:last-child{font-weight:600}
+  .foot{padding:0 2rem 1.5rem;color:#4a6068;font-size:.85rem}
+</style></head>
+<body><div class="card">
+  <div class="head"><h1>{{ clinic_name }}</h1><p>Appointment Confirmation</p></div>
+  <div class="ref"><small>Booking Reference ID</small><b>{{ appt.reference_number }}</b></div>
+  <table>
+    <tr><td>Patient Name</td><td>{{ appt.patient.full_name }}</td></tr>
+    <tr><td>Doctor</td><td>{{ appt.doctor.full_name }}</td></tr>
+    <tr><td>Specialization</td><td>{{ appt.doctor.specialization }}</td></tr>
+    <tr><td>Appointment Date</td><td>{{ appt.appointment_date.strftime('%d %B %Y') }}</td></tr>
+    <tr><td>Appointment Time</td><td>{{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</td></tr>
+    <tr><td>Consultation Fee</td><td>${{ '%.2f'|format(appt.doctor.consultation_fee or 0) }}</td></tr>
+    {% if appt.doctor.room_number %}<tr><td>Room</td><td>{{ appt.doctor.room_number }}</td></tr>{% endif %}
+    <tr><td>Booking Status</td><td>{{ 'Confirmed' if appt.status == 'Booked' else appt.status }}</td></tr>
+  </table>
+  <div class="foot">Please arrive 10 minutes early and present this reference ID at reception.<br>{{ clinic_address }} · {{ clinic_phone }}</div>
+</div></body></html>

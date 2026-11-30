@@ -1,61 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Services &amp; Specializations — {{ clinic_name }}{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}Our Services — CareQueue{% endblock %}
 
 {% block content %}
-<section class="py-5">
+<section class="cq-page-hero">
+  <div class="container text-center" style="max-width: 760px;">
+    <span class="cq-eyebrow cq-rise" style="--d:0">Our services</span>
+    <h1 class="cq-hero-title cq-rise" style="--d:1">Healthcare services</h1>
+    <p class="cq-lead mx-auto cq-rise" style="--d:2">Explore the areas of care available through CareQueue and book with a doctor who is currently listed.</p>
+  </div>
+</section>
+
+<section class="cq-section pt-4">
   <div class="container">
-    <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
-      <div>
-        <h1 class="h2 fw-bold mb-2">Clinical Services &amp; Specialists</h1>
-        <p class="text-muted mb-0">Browse active clinic departments, physician schedules, and book an available consultation slot.</p>
-      </div>
-      <a href="{{ url_for('public.book_page') }}" class="cq-btn-primary">Book Appointment</a>
-    </div>
+    <div class="row g-4">
+      {% for svc in services %}
+      <div class="col-md-6 col-lg-4" id="{{ svc.slug }}" data-reveal style="--i: {{ loop.index0 % 3 }}">
+        <article class="cq-card d-flex flex-column">
+          <div class="cq-icon-badge">{{ icon(svc.icon, 'cq-icon-lg') }}</div>
+          <h3>{{ svc.title }}</h3>
+          <p class="mb-3">{{ svc.description }}</p>
 
-    {% if specializations %}
-      {% for spec, spec_doctors in specializations.items() %}
-      <div class="mb-5">
-        <h2 class="h4 fw-bold pb-2 mb-3 border-bottom">{{ spec }}</h2>
-        <div class="row g-4">
-          {% for doc in spec_doctors %}
-          <div class="col-md-6">
-            <div class="cq-surface p-4 h-100 d-flex flex-column justify-content-between">
-              <div>
-                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                  <div>
-                    <h3 class="h5 fw-bold mb-1">{{ doc.full_name }}</h3>
-                    <div class="small text-muted">
-                      {{ doc.qualification or doc.specialization }}
-                      {% if doc.room_number %} · {{ doc.room_number }}{% endif %}
-                    </div>
-                  </div>
-                  <span class="cq-mono fw-semibold text-dark">${{ '%.2f'|format(doc.consultation_fee or 0) }}</span>
+          <div class="cq-more" id="more-{{ svc.slug }}">
+            <div>
+              <div class="cq-next-slot mb-3">
+                {{ icon('users') }}
+                <div>
+                  {% if svc.doctors %}
+                    <strong>{{ svc.doctors|length }} doctor{{ 's' if svc.doctors|length != 1 }} listed</strong>
+                    <ul class="list-unstyled mb-0 small mt-1">
+                      {% for d in svc.doctors %}
+                      <li><a href="{{ url_for('public.book_page', doctor_id=d.id) }}">{{ d.full_name }}</a> · {{ d.specialization }}</li>
+                      {% endfor %}
+                    </ul>
+                  {% else %}
+                    <strong>No doctor currently listed for this service.</strong><br>
+                    <span class="small">Please contact the clinic or check back soon.</span>
+                  {% endif %}
                 </div>
-                <p class="small text-secondary mb-3">{{ doc.bio or 'Outpatient specialist consultation.' }}</p>
-
-                {% if doc.schedules %}
-                <div class="small text-muted mb-3">
-                  <strong class="text-dark">Weekly Hours:</strong>
-                  {% for s in doc.schedules if s.is_active %}
-                    <span class="d-inline-block me-2">{{ s.day_name[:3] }} {{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}</span>
-                  {% endfor %}
-                </div>
-                {% endif %}
-              </div>
-
-              <div class="pt-3 border-top d-flex justify-content-end">
-                <a href="{{ url_for('public.book_page', doctor_id=doc.id) }}" class="cq-btn-primary py-2 px-3">Check Availability</a>
               </div>
             </div>
           </div>
-          {% endfor %}
-        </div>
+
+          <div class="mt-auto d-flex flex-wrap gap-2 pt-2">
+            <button type="button" class="cq-btn-secondary cq-btn-sm" data-toggle-more="more-{{ svc.slug }}" aria-expanded="false" aria-controls="more-{{ svc.slug }}">Learn More</button>
+            <a class="cq-btn-primary cq-btn-sm" href="{{ url_for('public.book_page', doctor_id=svc.doctors[0].id) if svc.doctors and svc.slug != 'patient-consultation' else url_for('public.book_page') }}">Book Appointment</a>
+          </div>
+        </article>
       </div>
       {% endfor %}
-    {% else %}
-      <div class="cq-surface p-5 text-center text-muted">
-        No active clinical services are configured yet.
+    </div>
+
+    {% if other_specializations %}
+    <div class="mt-5 pt-3" data-reveal>
+      <h2 class="h4 fw-bold mb-3">Other specializations at the clinic</h2>
+      <div class="row g-3">
+        {% for spec, docs in other_specializations.items() %}
+        <div class="col-md-6 col-lg-4">
+          <div class="cq-surface p-3 d-flex justify-content-between align-items-center gap-3">
+            <div><div class="fw-bold">{{ spec }}</div><div class="small text-muted">{{ docs|map(attribute='full_name')|join(', ') }}</div></div>
+            <a href="{{ url_for('public.book_page', doctor_id=docs[0].id) }}" class="cq-btn-secondary cq-btn-sm">Book</a>
+          </div>
+        </div>
+        {% endfor %}
       </div>
+    </div>
     {% endif %}
   </div>
 </section>

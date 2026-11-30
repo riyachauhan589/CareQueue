@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'Booking Confirmed' if just_booked else 'Appointment' }} {{ appt.reference_number }} — CareQueue{% endblock %}
+
+{% block content %}
+<section class="cq-section pt-4">
+  <div class="container">
+    <div class="cq-confirm" data-reveal="zoom" id="cq-confirmation">
+      <div class="cq-confirm-head {% if just_booked %}cq-confetti{% endif %}">
+        {% if appt.status in ['Cancelled', 'No Show'] %}
+          <h1>APPOINTMENT {{ appt.status|upper }}</h1>
+          <p>This booking is no longer active.</p>
+        {% else %}
+          <svg class="cq-check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30"/><path d="M23 37l9 9 18-20"/></svg>
+          <h1>{{ 'BOOKING CONFIRMED!' if just_booked else 'APPOINTMENT DETAILS' }}</h1>
+          <p>{{ 'Your appointment has been successfully scheduled.' if just_booked else 'Here are the details of your appointment.' }}</p>
+        {% endif %}
+      </div>
+
+      <div class="cq-ref-box">
+        <div class="cq-ref-label">Booking Reference ID</div>
+        <div class="cq-ref-value" id="cq-ref-value">{{ appt.reference_number }}</div>
+      </div>
+
+      <dl class="cq-detail-grid">
+        <div class="cq-detail"><dt>Patient Name</dt><dd>{{ appt.patient.full_name }}</dd></div>
+        <div class="cq-detail"><dt>Doctor</dt><dd>{{ appt.doctor.full_name }}</dd></div>
+        <div class="cq-detail"><dt>Specialization</dt><dd>{{ appt.doctor.specialization }}</dd></div>
+        <div class="cq-detail"><dt>Appointment Date</dt><dd>{{ appt.appointment_date.strftime('%d %B %Y') }}</dd></div>
+        <div class="cq-detail"><dt>Appointment Time</dt><dd>{{ appt.start_time.strftime('%I:%M %p').lstrip('0') }}</dd></div>
+        <div class="cq-detail"><dt>Consultation Fee</dt><dd>${{ '%.2f'|format(appt.doctor.consultation_fee or 0) }}</dd></div>
+        {% if appt.doctor.room_number %}<div class="cq-detail"><dt>Room</dt><dd>{{ appt.doctor.room_number }}</dd></div>{% endif %}
+        <div class="cq-detail"><dt>Booking Status</dt><dd>
+          {% if appt.status == 'Booked' %}<span class="cq-status cq-status-completed">Confirmed</span>
+          {% else %}<span class="cq-status cq-status-{{ appt.status|lower|replace(' ', '-') }}">{{ appt.status }}{% if appt.queue_number %} · Queue #{{ appt.queue_number }}{% endif %}</span>{% endif %}
+        </dd></div>
+        {% if appt.reason %}<div class="cq-detail"><dt>Visit Note</dt><dd>{{ appt.reason }}</dd></div>{% endif %}
+      </dl>
+
+      {% if appt.history %}
+      <div class="px-4 pt-3">
+        <h2 class="h6 fw-bold mb-3">Status history</h2>
+        <ul class="cq-timeline mb-0">
+          {% for h in appt.history %}<li><strong>{{ h.new_status }}</strong> <span class="text-muted small ms-1">{{ h.created_at.strftime('%d %b %Y, %I:%M %p') }}</span></li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="cq-confirm-actions">
+        <button type="button" class="cq-btn-primary" data-copy="{{ appt.reference_number }}" data-copy-feedback="cq-copied">{{ icon('copy') }} Copy Booking ID</button>
+        <a href="{{ url_for('patient.dashboard') }}#upcoming" class="cq-btn-secondary">{{ icon('calendar') }} View My Appointment</a>
+        <a href="{{ url_for('patient.appointment_download', reference=appt.reference_number) }}" class="cq-btn-secondary">{{ icon('download') }} Download Appointment Confirmation</a>
+        <a href="{{ url_for('public.home') }}" class="cq-btn-secondary">{{ icon('home') }} Back to Home</a>
+      </div>
+      <div class="text-center pb-4 cq-copied" id="cq-copied" role="status" aria-live="polite"></div>
+      <p class="text-center small text-muted px-4 pb-4 mb-0">Please arrive 10 minutes early and share this reference ID at reception.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if just_booked %}
+<script>
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var head = document.querySelector('.cq-confetti'); if (!head) return;
+  var colors = ['#7cc6a2', '#d9f3e8', '#ffffff', '#3f9b79'];
+  for (var i = 0; i < 26; i++) {
+    var el = document.createElement('i');
+    el.style.left = Math.random() * 100 + '%';
+    el.style.background = colors[i % colors.length];
+    el.style.animationDelay = (Math.random() * 0.8) + 's';
+    head.appendChild(el);
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

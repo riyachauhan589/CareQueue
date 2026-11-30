@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Privacy Policy' if kind == 'privacy' else 'Terms and Conditions' }} — CareQueue{% endblock %}
+{% block content %}
+<section class="cq-page-hero"><div class="container" style="max-width:820px"><h1 class="cq-hero-title">{{ 'Privacy Policy' if kind == 'privacy' else 'Terms &amp; Conditions'|safe }}</h1></div></section>
+<section class="cq-section pt-3">
+  <div class="container" style="max-width:820px">
+    <div class="alert alert-warning small">This page is a plain-language template provided with the application. The clinic operator should review and adapt it (ideally with legal advice) before going live.</div>
+    {% if kind == 'privacy' %}
+    <h2 class="h5 fw-bold">Information we collect</h2>
+    <p>When you register or book, we store your name, email address, phone number, the details of your appointments (doctor, date, time, optional visit note) and the status history of those appointments.</p>
+    <h2 class="h5 fw-bold">How we use it</h2>
+    <p>We use this information to schedule and manage appointments, to let clinic staff check you in, and to let you track your booking with its reference ID.</p>
+    <h2 class="h5 fw-bold">Who can see it</h2>
+    <p>You can see your own appointments. Reception staff and administrators can see appointment details needed to run the clinic. Public booking lookup requires your reference ID plus the email or phone number used and shows only limited details.</p>
+    <h2 class="h5 fw-bold">Contact</h2>
+    <p>Questions about your data can be sent to {{ clinic_email }}.</p>
+    {% else %}
+    <h2 class="h5 fw-bold">Using CareQueue</h2>
+    <p>CareQueue lets you request and manage clinic appointments. A booking is confirmed only when you receive a booking reference ID on screen after submitting your booking.</p>
+    <h2 class="h5 fw-bold">Cancellations</h2>
+    <p>Online cancellation is available up to {{ cancel_hours }} hours before the appointment time (the clinic may configure this). After that, please contact reception.</p>
+    <h2 class="h5 fw-bold">Not for emergencies</h2>
+    <p>CareQueue is not an emergency service. In an emergency, contact your local emergency number.</p>
+    <h2 class="h5 fw-bold">Accounts</h2>
+    <p>You are responsible for keeping your login details secure and for providing accurate contact information.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

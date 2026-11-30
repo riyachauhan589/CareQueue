@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Track Your Appointment — CareQueue{% endblock %}
+
+{% block content %}
+<section class="cq-page-hero">
+  <div class="container text-center" style="max-width: 720px;">
+    <span class="cq-eyebrow cq-rise" style="--d:0">Track booking</span>
+    <h1 class="cq-hero-title cq-rise" style="--d:1">Track your appointment</h1>
+    <p class="cq-lead mx-auto cq-rise" style="--d:2">Enter your booking reference ID to see the latest status of your appointment.</p>
+  </div>
+</section>
+
+<section class="cq-section pt-3">
+  <div class="container" style="max-width: 760px;">
+    <div class="cq-surface p-4 p-md-5 mb-4" data-reveal>
+      <form method="post" action="{{ url_for('public.track') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label for="track-ref" class="form-label small fw-semibold">Booking Reference ID</label>
+          <input id="track-ref" name="reference" type="text" class="form-control cq-mono text-uppercase" placeholder="CQ-YYYYMMDD-XXXXX" value="{{ reference }}" required autocomplete="off" maxlength="30" />
+        </div>
+        {% if not current_user.is_authenticated or current_user.role == 'patient' %}
+        <div class="mb-3">
+          <label for="track-contact" class="form-label small fw-semibold">Email or phone number used for the booking</label>
+          <input id="track-contact" name="contact" type="text" class="form-control" placeholder="you@example.com or +1 555 123 4567" autocomplete="off" />
+          <div class="form-text">{% if current_user.is_authenticated %}Not needed for your own bookings while signed in.{% else %}This protects patient privacy. Signed-in patients can look up their own bookings without it.{% endif %}</div>
+        </div>
+        {% endif %}
+        <button type="submit" class="cq-btn-primary">{{ icon('search') }} Find Appointment</button>
+      </form>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger" role="alert" data-reveal>{{ error }}</div>
+    {% endif %}
+
+    {% if result %}
+    <div class="cq-surface p-4 p-md-5" data-reveal="zoom" id="track-result">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+          <div class="cq-ref-label">Booking Reference ID</div>
+          <div class="cq-ref-value" style="font-size:1.6rem">{{ result.reference_number }}</div>
+        </div>
+        <span class="cq-status cq-status-{{ result.status|lower|replace(' ', '-') }}">{{ result.status }}{% if result.queue_number %} · Queue #{{ result.queue_number }}{% endif %}</span>
+      </div>
+      <dl class="cq-detail-grid p-0 mb-3">
+        <div class="cq-detail"><dt>Patient</dt><dd>{{ result.patient_name }}</dd></div>
+        <div class="cq-detail"><dt>Doctor</dt><dd>{{ result.doctor_name }}</dd></div>
+        <div class="cq-detail"><dt>Specialization</dt><dd>{{ result.doctor_specialization }}</dd></div>
+        <div class="cq-detail"><dt>Date</dt><dd>{{ result.appointment_date }}</dd></div>
+        <div class="cq-detail"><dt>Time</dt><dd>{{ result.display_time }}</dd></div>
+        {% if result.doctor_room %}<div class="cq-detail"><dt>Room</dt><dd>{{ result.doctor_room }}</dd></div>{% endif %}
+      </dl>
+      {% if result.history %}
+      <h2 class="h6 fw-bold mt-4 mb-3">Status history</h2>
+      <ul class="cq-timeline">
+        {% for h in result.history %}<li><strong>{{ h.status }}</strong> <span class="text-muted small ms-1">{{ h.at.strftime('%d %b %Y, %I:%M %p') }}</span></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

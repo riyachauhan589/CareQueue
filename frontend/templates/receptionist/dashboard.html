@@ -64,7 +64,7 @@
             {% for appt in waiting_queue %}
             <tr>
               <td class="cq-mono fw-bold">#{{ appt.queue_number or '-' }}</td>
-              <td class="cq-mono">{{ appt.reference_number }}</td>
+              <td><span class="cq-ref-pill">{{ appt.reference_number }}</span></td>
               <td>
                 <div class="fw-semibold">{{ appt.patient.full_name }}</div>
                 <div class="small text-muted cq-mono">{{ appt.patient.phone }}</div>
@@ -142,7 +142,7 @@
           <tbody>
             {% for appt in filtered_appointments %}
             <tr>
-              <td class="cq-mono fw-semibold">{{ appt.reference_number }}</td>
+              <td><span class="cq-ref-pill">{{ appt.reference_number }}</span></td>
               <td>
                 <div class="fw-semibold">{{ appt.patient.full_name }}</div>
                 <div class="small text-muted cq-mono">{{ appt.patient.phone }}</div>
