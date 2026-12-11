@@ -7,11 +7,15 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(basedir, ".env"))
 
 
-def _default_sqlite_uri() -> str:
+def _default_sqlite_uri():
+    if os.environ.get("CLOUDFLARE_WORKER") == "true":
+        raise RuntimeError(
+            "DATABASE_URL must be configured for Cloudflare Workers."
+        )
+
     instance_dir = os.path.join(basedir, "instance")
     os.makedirs(instance_dir, exist_ok=True)
     return f"sqlite:///{os.path.join(instance_dir, 'carequeue.db')}"
-
 
 def _database_uri() -> str:
     url = os.environ.get("DATABASE_URL")

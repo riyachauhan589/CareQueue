@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "carequeue",
+  "main": "backend/worker.py",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["python_workers"],
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS"
+  }
+}
